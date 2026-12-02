@@ -57,8 +57,8 @@ root_package = "ktdata"
 name = "Module Layering"
 type = "layers"
 layers = [
-    "ktdata.layer2",
-    "ktdata.layer1",
+    "ktdata.species",
+    "ktdata.types",
 ]
 
 # Pytest configurations

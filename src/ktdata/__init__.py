@@ -1,8 +1,7 @@
-"""ktdata."""
+"""ktdata: data models for kinetics and thermochemistry back-ends."""
 
 __version__ = "0.0.0"
 
-from .layer1 import greet
-from .layer2 import greet_jim
+from .species import Conformer, ElectronicLevel, Species
 
-__all__ = ["greet", "greet_jim"]
+__all__ = ["Conformer", "ElectronicLevel", "Species"]
