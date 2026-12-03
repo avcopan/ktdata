@@ -1,10 +1,10 @@
-"""ktdata tests."""
+"""Conformer and species model tests."""
 
 import ktdata
 
 
-def test__species() -> None:
-    """Build and print an electronic level and a conformer (a starter to live-test)."""
+def test_species_builds_from_plain_lists() -> None:
+    """A species builds from plain lists and nested models (a starter to live-test)."""
     level = ktdata.ElectronicLevel(energy=0.0, degeneracy=2)
     conformer = ktdata.Conformer(
         symbols=["C", "H", "H", "H"],
