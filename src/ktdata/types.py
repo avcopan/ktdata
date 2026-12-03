@@ -26,31 +26,7 @@ from pydantic_core import CoreSchema, core_schema
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int64]
 
-Dim = int | str | TypeVar | None | EllipsisType
-
-
-class ShapeError(ValueError):
-    """A value's shape doesn't match its `Shape`, or named dims disagree."""
-
-
-def _shape_of(value: object) -> tuple[int, ...] | None:
-    """An array's shape, ``(len,)`` for another sized value, or None (also for str)."""
-    if isinstance(value, np.ndarray):
-        return value.shape
-    if hasattr(value, "__len__") and not isinstance(value, (str, bytes)):
-        return (len(value),)  # ty: ignore[invalid-argument-type]
-    return None
-
-
-def _array_dtype(tp: object) -> np.dtype | None:
-    """The dtype of an ndarray type, or `None` if it is not an ndarray."""
-    origin = get_origin(tp)
-    args = get_args(tp)
-    if origin is npt.NDArray:  # NDArray[dtype]
-        return np.dtype(args[0])
-    if origin is np.ndarray:  # ndarray[shape, dtype]
-        return np.dtype(get_args(args[1])[0])
-    return None
+type Dim = int | str | TypeVar | EllipsisType | None
 
 
 class Shape:
@@ -71,14 +47,6 @@ class Shape:
             msg = "Shape takes at most one `...`"
             raise TypeError(msg)
         self.dims = tuple(d.__name__ if isinstance(d, TypeVar) else d for d in dims)
-
-    def __repr__(self) -> str:
-        """Represent as a string."""
-        return (
-            f"{type(self).__name__}("
-            + ", ".join("..." if d is ... else repr(d) for d in self.dims)
-            + ")"
-        )
 
     def match(self, shape: tuple[int, ...]) -> dict[str, int]:
         """Match to another shape, returning the sizes of the named dims.
@@ -113,6 +81,31 @@ class Shape:
             raise ShapeError(msg)
         return named
 
+    def __repr__(self) -> str:
+        """Represent as a string."""
+        return (
+            f"{type(self).__name__}("
+            + ", ".join("..." if d is ... else repr(d) for d in self.dims)
+            + ")"
+        )
+
+    def __get_pydantic_core_schema__(
+        self,
+        source: Any,  # noqa: ANN401
+        handler: GetCoreSchemaHandler,
+    ) -> CoreSchema:
+        """Build the pydantic schema for the annotated type."""
+        if (dtype := _array_dtype(source)) is not None:
+            return self._array_schema(dtype)
+        args = get_args(source)
+        if get_origin(source) in (Union, UnionType) and NoneType in args:
+            members = [a for a in args if a is not NoneType]
+            if len(members) == 1 and (dtype := _array_dtype(members[0])) is not None:
+                return core_schema.nullable_schema(self._array_schema(dtype))
+        return core_schema.no_info_after_validator_function(
+            self._check, handler(source)
+        )
+
     def _check(self, value: object) -> Any:  # noqa: ANN401
         """Check a validated value's shape; return it unchanged."""
         if (shape := _shape_of(value)) is not None:
@@ -133,23 +126,6 @@ class Shape:
             ),
         )
 
-    def __get_pydantic_core_schema__(
-        self,
-        source: Any,  # noqa: ANN401
-        handler: GetCoreSchemaHandler,
-    ) -> CoreSchema:
-        """Build the pydantic schema for the annotated type."""
-        if (dtype := _array_dtype(source)) is not None:
-            return self._array_schema(dtype)
-        args = get_args(source)
-        if get_origin(source) in (Union, UnionType) and NoneType in args:
-            members = [a for a in args if a is not NoneType]
-            if len(members) == 1 and (dtype := _array_dtype(members[0])) is not None:
-                return core_schema.nullable_schema(self._array_schema(dtype))
-        return core_schema.no_info_after_validator_function(
-            self._check, handler(source)
-        )
-
 
 class Len(Shape):
     """Length of a sequence: an int, or a name shared with `Shape` dims.
@@ -161,24 +137,6 @@ class Len(Shape):
     def __init__(self, dim: int | str | TypeVar) -> None:
         """Initialize."""
         super().__init__(dim)
-
-
-def _shapes(field: Any) -> list[Shape]:  # noqa: ANN401
-    """The `Shape`s on a field: in its metadata, or on a member of its union.
-
-    The union form is ``Annotated[X, Shape(...)] | None``. Other generic arguments
-    are not searched: a `Shape` on the items of ``list[Annotated[X, Shape(...)]]``
-    checks each item alone.
-    """
-    found = [m for m in field.metadata if isinstance(m, Shape)]
-    stack = [field.annotation]
-    while stack:
-        tp = stack.pop()
-        if get_origin(tp) is Annotated:
-            found += [m for m in tp.__metadata__ if isinstance(m, Shape)]
-        elif get_origin(tp) in (Union, UnionType):
-            stack += get_args(tp)
-    return found
 
 
 class Shaped(BaseModel):
@@ -204,3 +162,45 @@ class Shaped(BaseModel):
                         )
                         raise ShapeError(msg)
         return self
+
+
+class ShapeError(ValueError):
+    """A value's shape doesn't match its `Shape`, or named dims disagree."""
+
+
+def _shape_of(value: object) -> tuple[int, ...] | None:
+    """An array's shape, ``(len,)`` for another sized value, or None (also for str)."""
+    if isinstance(value, np.ndarray):
+        return value.shape
+    if hasattr(value, "__len__") and not isinstance(value, (str, bytes)):
+        return (len(value),)  # ty: ignore[invalid-argument-type]
+    return None
+
+
+def _array_dtype(tp: object) -> np.dtype | None:
+    """The dtype of an ndarray type, or `None` if it is not an ndarray."""
+    origin = get_origin(tp)
+    args = get_args(tp)
+    if origin is npt.NDArray:  # NDArray[dtype]
+        return np.dtype(args[0])
+    if origin is np.ndarray:  # ndarray[shape, dtype]
+        return np.dtype(get_args(args[1])[0])
+    return None
+
+
+def _shapes(field: Any) -> list[Shape]:  # noqa: ANN401
+    """The `Shape`s on a field: in its metadata, or on a member of its union.
+
+    The union form is ``Annotated[X, Shape(...)] | None``. Other generic arguments
+    are not searched: a `Shape` on the items of ``list[Annotated[X, Shape(...)]]``
+    checks each item alone.
+    """
+    found = [m for m in field.metadata if isinstance(m, Shape)]
+    stack = [field.annotation]
+    while stack:
+        tp = stack.pop()
+        if get_origin(tp) is Annotated:
+            found += [m for m in tp.__metadata__ if isinstance(m, Shape)]
+        elif get_origin(tp) in (Union, UnionType):
+            stack += get_args(tp)
+    return found
