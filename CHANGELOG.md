@@ -6,4 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Array fields check their shape: `Annotated[FloatArray, Shape(N, 3)]` converts to the
+  annotation's dtype and serializes to nested lists. Named dimensions agree across the
+  fields of a `Shaped` model, and `Len(N)` ties a sequence's length to them.
+  A mismatch raises `ShapeError`, a `ValueError` (inside a `ValidationError` in a model).
+
+### Changed
+- `FloatArrayField` is replaced by `Annotated[FloatArray, Shape(...)]`.
+- Sequences in the models are lists, not tuples, and `temperatures` is an array.
+- pydantic's lower bound is 2.11.
+
 ## [0.0.0] - 2026-12-02

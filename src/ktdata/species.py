@@ -1,8 +1,12 @@
 """Conformer and species models."""
 
-from pydantic import BaseModel
+from typing import Annotated, TypeVar
 
-from ktdata.types import FloatArrayField
+from pydantic import BaseModel, Field
+
+from ktdata.types import FloatArray, Len, Shape, Shaped
+
+N = TypeVar("N", bound=int)
 
 
 class ElectronicLevel(BaseModel, frozen=True):
@@ -17,11 +21,11 @@ class ElectronicLevel(BaseModel, frozen=True):
     degeneracy: int
 
 
-class Conformer(BaseModel, frozen=True, arbitrary_types_allowed=True):
+class Conformer(Shaped, frozen=True):
     """Conformer of a species, a complete model of its own.
 
     Attributes:
-        symbols: Atomic symbols, e.g. ``("H", "O", "H")``.
+        symbols: Atomic symbols, e.g. ``["H", "O", "H"]``.
         coordinates: Cartesian coordinates in Angstroms, shape ``(N, 3)`` and ordered
             like `symbols`.
         frequencies: Real frequencies (cm-1), projected and scaled if needed.
@@ -31,11 +35,11 @@ class Conformer(BaseModel, frozen=True, arbitrary_types_allowed=True):
         zero_energy: The zero-point corrected energy (Hartree).
     """
 
-    symbols: tuple[str, ...]
-    coordinates: FloatArrayField
-    frequencies: tuple[float, ...] = ()
+    symbols: Annotated[list[str], Len(N)]
+    coordinates: Annotated[FloatArray, Shape(N, 3)]
+    frequencies: list[float] = Field(default_factory=list)
     symmetry_factor: float = 1.0
-    electronic_levels: tuple[ElectronicLevel, ...]
+    electronic_levels: list[ElectronicLevel]
     zero_energy: float
 
 
@@ -48,4 +52,4 @@ class Species(BaseModel, frozen=True):
     """
 
     name: str
-    conformers: tuple[Conformer, ...]
+    conformers: list[Conformer]

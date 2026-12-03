@@ -1,12 +1,12 @@
 """Partition function I/O models."""
 
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import BaseModel
 
-from ktdata.types import FloatArrayField
+from ktdata.types import FloatArray, Shape, Shaped
 
-from .species import Species
+from .species import N, Species
 
 
 class PartitionFunctionInput(BaseModel, frozen=True):
@@ -21,20 +21,20 @@ class PartitionFunctionInput(BaseModel, frozen=True):
 
     program: str
     species: Species
-    temperatures: tuple[float, ...]
+    temperatures: Annotated[FloatArray, Shape(None)]
     keywords: dict[str, Any] = {}
 
 
-class PartitionFunctionOutput(BaseModel, frozen=True, arbitrary_types_allowed=True):
+class PartitionFunctionOutput(Shaped, frozen=True):
     """Output from a partition function calculation.
 
     Attributes:
         temperatures: Temperatures.
     """
 
-    temperatures: FloatArrayField
-    z0: FloatArrayField
-    z1: FloatArrayField
-    z2: FloatArrayField
+    temperatures: Annotated[FloatArray, Shape(N)]
+    z0: Annotated[FloatArray, Shape(N)]
+    z1: Annotated[FloatArray, Shape(N)]
+    z2: Annotated[FloatArray, Shape(N)]
     program: str
     program_version: str | None = None
