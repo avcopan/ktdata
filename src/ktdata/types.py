@@ -21,6 +21,7 @@ from typing import Annotated, Any, Self, TypeVar, Union, get_args, get_origin
 import numpy as np
 from numpy import typing as npt
 from pydantic import BaseModel, GetCoreSchemaHandler, model_validator
+from pydantic.fields import FieldInfo
 from pydantic_core import CoreSchema, core_schema
 
 FloatArray = npt.NDArray[np.float64]
@@ -188,7 +189,7 @@ def _array_dtype(tp: object) -> np.dtype | None:
     return None
 
 
-def _shapes(field: Any) -> list[Shape]:  # noqa: ANN401
+def _shapes(field: FieldInfo) -> list[Shape]:
     """The `Shape`s on a field: in its metadata, or on a member of its union.
 
     The union form is ``Annotated[X, Shape(...)] | None``. Other generic arguments
@@ -200,7 +201,7 @@ def _shapes(field: Any) -> list[Shape]:  # noqa: ANN401
     while stack:
         tp = stack.pop()
         if get_origin(tp) is Annotated:
-            found += [m for m in tp.__metadata__ if isinstance(m, Shape)]
+            found += [m for m in get_args(tp)[1:] if isinstance(m, Shape)]
         elif get_origin(tp) in (Union, UnionType):
             stack += get_args(tp)
     return found
