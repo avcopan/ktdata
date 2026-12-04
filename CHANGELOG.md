@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-04
+
 ### Added
 - Array fields check their shape: `Annotated[FloatArray, Shape(N, 3)]` converts to the
   annotation's dtype and serializes to nested lists. Named dimensions agree across the
