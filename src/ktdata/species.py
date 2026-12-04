@@ -57,6 +57,11 @@ class Conformer(Shaped, frozen=True):
         """Whether the conformer is a single atom."""
         return len(self.symbols) == 1
 
+    @property
+    def atom_count(self) -> int:
+        """Number of atoms."""
+        return len(self.symbols)
+
     @model_validator(mode="after")
     def validate_frequencies(self) -> Self:
         """Validate the number of frequencies."""
