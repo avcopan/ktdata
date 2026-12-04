@@ -1,5 +1,6 @@
 """Conformer and species models."""
 
+from functools import total_ordering
 from typing import Annotated, Self, TypeVar
 
 from pydantic import BaseModel, Field, model_validator
@@ -9,6 +10,7 @@ from ktdata.types import FloatArray, Len, Shape, Shaped
 N = TypeVar("N", bound=int)
 
 
+@total_ordering
 class ElectronicLevel(BaseModel, frozen=True):
     """Electronic level of a conformer.
 
@@ -19,6 +21,10 @@ class ElectronicLevel(BaseModel, frozen=True):
 
     energy: float
     degeneracy: Annotated[int, Field(ge=1)]
+
+    def __lt__(self, other: Self) -> bool:
+        """Return True if this level should sort before other."""
+        return (self.energy, self.degeneracy) < (other.energy, other.degeneracy)
 
 
 class Conformer(Shaped, frozen=True):
@@ -43,11 +49,24 @@ class Conformer(Shaped, frozen=True):
     zero_energy: float
 
     @model_validator(mode="after")
-    def frequency_count(self) -> Self:
-        """Sanity check the number of frequencies."""
+    def validate_frequencies(self) -> Self:
+        """Validate the number of frequencies."""
         num_atoms = len(self.symbols)
         if len(self.frequencies) > max(0, 3 * num_atoms - 5):
             msg = f"{num_atoms} atoms cannot have {len(self.frequencies)} frequencies."
+            raise ValueError(msg)
+
+        return self
+
+    @model_validator(mode="after")
+    def validate_electronic_levels(self) -> Self:
+        """Validate the number of electronic levels."""
+        if self.electronic_levels[0].energy != 0:
+            msg = f"Non-zero ground-state electronic level: {self.electronic_levels[0]}"
+            raise ValueError(msg)
+
+        if self.electronic_levels != sorted(self.electronic_levels):
+            msg = f"Unsorted electronic levels: {self.electronic_levels}"
             raise ValueError(msg)
 
         return self

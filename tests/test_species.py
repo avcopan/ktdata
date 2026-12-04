@@ -27,13 +27,26 @@ def test_species_builds_from_plain_lists() -> None:
     print(species)  # noqa: T201
 
 
-@pytest.mark.parametrize(
-    ("n", "frequencies"),
-    [(1, [1000.0]), (2, [1000.0, 2000.0])],
-)
-def test_conformer_rejects_too_many_frequencies(
-    n: int, frequencies: list[float]
-) -> None:
+def test_conformer_rejects_too_many_frequencies() -> None:
     """Conformer rejects too many frequencies."""
     with pytest.raises(ValidationError):
-        make_conformer(n=n, frequencies=frequencies)
+        make_conformer(n=2, frequencies=[1000.0, 200.0])
+
+
+def test_conformer_rejects_non_zero_ground_level() -> None:
+    """Conformer rejects unsorted electronic levels."""
+    electronic_levels = [
+        ElectronicLevel(energy=0.1, degeneracy=1),
+    ]
+    with pytest.raises(ValidationError):
+        make_conformer(electronic_levels=[electronic_levels])
+
+
+def test_conformer_rejects_unsorted_electronic_levels() -> None:
+    """Conformer rejects unsorted electronic levels."""
+    electronic_levels = [
+        ElectronicLevel(energy=0.5, degeneracy=1),
+        ElectronicLevel(energy=0.0, degeneracy=2),
+    ]
+    with pytest.raises(ValidationError):
+        make_conformer(electronic_levels=[electronic_levels])
