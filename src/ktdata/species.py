@@ -1,8 +1,8 @@
 """Conformer and species models."""
 
-from typing import Annotated, TypeVar
+from typing import Annotated, Self, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ktdata.types import FloatArray, Len, Shape, Shaped
 
@@ -18,7 +18,7 @@ class ElectronicLevel(BaseModel, frozen=True):
     """
 
     energy: float
-    degeneracy: int
+    degeneracy: Annotated[int, Field(ge=1)]
 
 
 class Conformer(Shaped, frozen=True):
@@ -41,6 +41,16 @@ class Conformer(Shaped, frozen=True):
     symmetry_factor: float = 1.0
     electronic_levels: list[ElectronicLevel]
     zero_energy: float
+
+    @model_validator(mode="after")
+    def frequency_count(self) -> Self:
+        """Sanity check the number of frequencies."""
+        num_atoms = len(self.symbols)
+        if len(self.frequencies) > max(0, 3 * num_atoms - 5):
+            msg = f"{num_atoms} atoms cannot have {len(self.frequencies)} frequencies."
+            raise ValueError(msg)
+
+        return self
 
 
 class Species(BaseModel, frozen=True):
