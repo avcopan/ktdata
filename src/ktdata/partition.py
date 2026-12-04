@@ -13,10 +13,10 @@ class PartitionFunctionInput(BaseModel, frozen=True):
     """Input for a partition function calculation.
 
     Attributes:
-        program: The requested executor.
-        species: The species to calculate the partition function of.
-        temperatures: Temperatures to calculate the partition function at.
-        keywords: Program-specific keywords for the calculation.
+        program: Program to run, e.g. ``"messpf"``.
+        species: Species to compute the partition function of.
+        temperatures: Temperatures, in K.
+        keywords: Program-specific settings, e.g. messpf's temperature increment.
     """
 
     program: str
@@ -26,10 +26,16 @@ class PartitionFunctionInput(BaseModel, frozen=True):
 
 
 class PartitionFunctionOutput(Shaped, frozen=True):
-    """Output from a partition function calculation.
+    """Output of a partition function calculation.
 
     Attributes:
-        temperatures: Temperatures.
+        temperatures: Temperatures, in K, ascending, as computed (messpf adds 298.2 K).
+        z0: ln Q, with Q per cm³ and relative to the lowest conformer's
+            zero-point-corrected energy.
+        z1: First temperature derivative of ln Q, in K⁻¹.
+        z2: Second temperature derivative of ln Q, in K⁻².
+        program: Program that computed the partition function.
+        program_version: Version of that program, if known.
     """
 
     temperatures: Annotated[FloatArray, Shape(N)]
