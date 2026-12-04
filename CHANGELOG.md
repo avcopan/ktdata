@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   annotation's dtype and serializes to nested lists. Named dimensions agree across the
   fields of a `Shaped` model, and `Len(N)` ties a sequence's length to them.
   A mismatch raises `ShapeError`, a `ValueError` (inside a `ValidationError` in a model).
+- Field and model validations for Conformer, Species, PartitionFunctionInput,
+  and PartitionFunctionOutput.
 
 ### Changed
 - `FloatArrayField` is replaced by `Annotated[FloatArray, Shape(...)]`.
