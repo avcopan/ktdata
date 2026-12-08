@@ -2,9 +2,8 @@
 
 from typing import Annotated, Any
 
+from autogeom.types import FloatArray, Shape, Shaped
 from pydantic import BaseModel
-
-from ktdata.types import FloatArray, Shape, Shaped
 
 from .species import N, Species
 

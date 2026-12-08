@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+### Removed
+- **Breaking:** `ktdata.types` moved to autogeom: import `FloatArray`, `IntArray`, `Shape`, `Len`, `Shaped`, `ShapeError`, and `Dim` from `autogeom.types`. ktdata now depends on (core) `autogeom==0.0.7`.
 
 ## [0.0.2] - 2026-12-04
 

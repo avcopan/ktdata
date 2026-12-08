@@ -6,6 +6,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Andreas V. Copan", email = "avcopan@uga.edu"}]
 dependencies = [
+    "autogeom==0.0.7",
     "numpy>=2.2",
     "pydantic>=2.11",
 ]
@@ -57,8 +58,8 @@ root_package = "ktdata"
 name = "Module Layering"
 type = "layers"
 layers = [
+    "ktdata.partition",
     "ktdata.species",
-    "ktdata.types",
 ]
 
 # Pytest configurations
