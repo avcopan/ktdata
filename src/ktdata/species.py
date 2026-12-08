@@ -3,9 +3,8 @@
 from functools import total_ordering
 from typing import Annotated, Self, TypeVar
 
+from autogeom.types import FloatArray, Len, Shape, Shaped
 from pydantic import BaseModel, Field, StringConstraints, model_validator
-
-from ktdata.types import FloatArray, Len, Shape, Shaped
 
 N = TypeVar("N", bound=int)
 
