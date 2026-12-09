@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** `Conformer` holds an `autogeom.Geometry` (`geometry`: symbols,
+  coordinates, charge, and spin), which replaces `symbols` and `coordinates`.
+- **Breaking:** `excited_levels` (energies above 0, sorted; empty by default) replaces
+  `electronic_levels`. The ground level is at 0 with degeneracy `geometry.spin + 1`
+  (2S + 1), or `ground_degeneracy` where that differs, e.g. 5 for O(³P₂).
+
+### Added
+- `Conformer.ground_level`, the ground `ElectronicLevel`.
+
 ## [0.0.3] - 2026-12-08
 ### Removed
 - **Breaking:** `ktdata.types` moved to autogeom: import `FloatArray`, `IntArray`, `Shape`, `Len`, `Shaped`, `ShapeError`, and `Dim` from `autogeom.types`. ktdata now depends on (core) `autogeom==0.0.7`.

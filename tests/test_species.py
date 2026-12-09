@@ -4,20 +4,24 @@ from typing import Any
 
 import numpy as np
 import pytest
+from autogeom import Geometry
 from pydantic import ValidationError
 
 from ktdata import Conformer, ElectronicLevel, Species
 
 
+def make_geometry(symbols: list[str], spin: int = 0) -> Geometry:
+    """Generate a geometry with random coordinates."""
+    coordinates = np.random.default_rng().random((len(symbols), 3))
+    return Geometry(symbols=symbols, coordinates=coordinates, charge=0, spin=spin)
+
+
 def make_conformer(n: int = 2, **overrides: Any) -> Conformer:  # noqa: ANN401
-    """Generate a dummy conformer of a certain number of atoms."""
-    level = ElectronicLevel(energy=0.0, degeneracy=2)
-    defaults = Conformer(
-        symbols=["H"] * n,
-        coordinates=np.random.default_rng().random((n, 3)),
-        electronic_levels=[level],
-        zero_energy=-123.456789,
-    ).model_dump()
+    """Generate a dummy conformer of a certain number of hydrogen atoms."""
+    defaults: dict[str, Any] = {
+        "geometry": make_geometry(["H"] * n, spin=n % 2),
+        "zero_energy": -1.0,
+    }
     return Conformer(**(defaults | overrides))
 
 
@@ -52,21 +56,21 @@ def test_conformer_rejects_too_many_frequencies() -> None:
         make_conformer(n=2, frequencies=[1000.0, 2000.0])
 
 
-def test_conformer_rejects_non_zero_ground_level() -> None:
-    """Conformer rejects electronic levels whose first is not at 0."""
-    electronic_levels = [
-        ElectronicLevel(energy=0.1, degeneracy=1),
-    ]
-    with pytest.raises(ValidationError):
-        make_conformer(electronic_levels=electronic_levels)
+def test_conformer_ground_degeneracy_is_2s_plus_1() -> None:
+    """Conformer's ground level is at 0 with degeneracy 2S + 1: 2 for CH3."""
+    ch3 = make_conformer(geometry=make_geometry(["C", "H", "H", "H"], spin=1))
+    assert ch3.ground_level == ElectronicLevel(energy=0.0, degeneracy=2)
 
 
-def test_conformer_rejects_unsorted_electronic_levels() -> None:
-    """Conformer rejects unsorted electronic levels."""
-    electronic_levels = [
-        ElectronicLevel(energy=0.0, degeneracy=2),
-        ElectronicLevel(energy=0.5, degeneracy=1),
-        ElectronicLevel(energy=0.2, degeneracy=1),
-    ]
+def test_conformer_ground_degeneracy_override() -> None:
+    """Conformer's ground degeneracy can be overridden: 5 for O(3P2), not 2S + 1 = 3."""
+    o = make_conformer(geometry=make_geometry(["O"], spin=2), ground_degeneracy=5)
+    assert o.ground_level.degeneracy == 5
+
+
+@pytest.mark.parametrize("energies", [[0.0], [-1.0], [226.5, 158.5]])
+def test_conformer_rejects_bad_excited_levels(energies: list[float]) -> None:
+    """Conformer rejects an excited level at or below 0, and unsorted levels."""
+    levels = [ElectronicLevel(energy=e, degeneracy=1) for e in energies]
     with pytest.raises(ValidationError):
-        make_conformer(electronic_levels=electronic_levels)
+        make_conformer(excited_levels=levels)
