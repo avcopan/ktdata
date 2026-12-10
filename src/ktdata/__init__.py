@@ -1,6 +1,6 @@
 """ktdata: data models for kinetics and thermochemistry back-ends."""
 
-__version__ = "0.0.4"
+__version__ = "0.0.5"
 
 from .species import Conformer, ElectronicLevel, Species
 
