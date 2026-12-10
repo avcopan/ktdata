@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Depends on `autogeom==0.0.9` (was 0.0.7).
+
 ## [0.0.4] - 2026-12-09
 
 ### Changed
